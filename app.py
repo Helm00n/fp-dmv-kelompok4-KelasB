@@ -1,9 +1,11 @@
 import json
+import math
 import os
 import joblib
 import numpy as np
 import pandas as pd
 import streamlit as st
+import xgboost as xgb
 
 # ==============================================================================
 # KONFIGURASI HALAMAN
@@ -44,8 +46,94 @@ meta = load_json(META_PATH)
 summary = load_json(SUMMARY_PATH)
 df_clean = load_clean_data()
 
+
 # ==============================================================================
-# DESIGN SYSTEM — OFFICIAL ITS ACADEMIC LIGHT THEME (WORK SANS + TABULAR NUMS)
+# LIVE PER-PATIENT TREESHAP (NATIVE XGBOOST PRED_CONTRIBS — ZERO EXTRA DEPS)
+# ==============================================================================
+FEATURE_LABELS = {
+    "age": "Usia",
+    "avg_glucose_level": "Kadar Glukosa",
+    "bmi": "Indeks Massa Tubuh (BMI)",
+    "hypertension": "Hipertensi",
+    "heart_disease": "Penyakit Jantung",
+    "ever_married": "Status Pernikahan",
+    "work_type": "Tipe Pekerjaan",
+    "smoking_status": "Status Merokok",
+}
+
+
+def compute_live_shap(pipe, row_df):
+    """Aggregate native XGBoost TreeSHAP values back to the 8 original features."""
+    prep = pipe.named_steps["prep"]
+    clf = pipe.named_steps["clf"]
+    Xt = prep.transform(row_df)
+    raw_names = [n.split("__")[-1] for n in prep.get_feature_names_out()]
+    contribs = clf.get_booster().predict(xgb.DMatrix(Xt), pred_contribs=True)[0][:-1]
+
+    grouped = {k: 0.0 for k in FEATURE_LABELS}
+    for fname, val in zip(raw_names, contribs):
+        matched = None
+        for base_k in FEATURE_LABELS:
+            if fname == base_k or fname.startswith(base_k + "_"):
+                matched = base_k
+                break
+        if matched:
+            grouped[matched] += float(val)
+
+    ranked = sorted(grouped.items(), key=lambda x: abs(x[1]), reverse=True)
+    return ranked
+
+
+def render_svg_gauge(prob_pct, th_pct, is_high):
+    """Clean clinical semi-circle SVG gauge with active threshold notch."""
+    cx, cy, r = 140, 128, 98
+    arc_len = math.pi * r
+    p_clamped = min(max(prob_pct, 0.0), 100.0)
+    fill_len = (p_clamped / 100.0) * arc_len
+    arc_color = "#B91C1C" if is_high else "#233D80"
+
+    # Threshold marker angle (pi = left 0%, 0 = right 100%)
+    th_clamped = min(max(th_pct, 1.0), 99.0)
+    angle = math.pi * (1.0 - th_clamped / 100.0)
+    x1 = cx + (r - 12) * math.cos(angle)
+    y1 = cy - (r - 12) * math.sin(angle)
+    x2 = cx + (r + 12) * math.cos(angle)
+    y2 = cy - (r + 12) * math.sin(angle)
+
+    return (
+        f'<svg viewBox="0 0 280 152" width="100%" style="max-width:280px;display:block;margin:0.2rem auto 0 auto;">'
+        f'<path d="M {cx-r} {cy} A {r} {r} 0 0 1 {cx+r} {cy}" fill="none" stroke="#E2E8F0" stroke-width="15" stroke-linecap="round"/>'
+        f'<path d="M {cx-r} {cy} A {r} {r} 0 0 1 {cx+r} {cy}" fill="none" stroke="{arc_color}" stroke-width="15" stroke-linecap="round" stroke-dasharray="{fill_len:.2f} {arc_len:.2f}"/>'
+        f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" stroke="#D97706" stroke-width="3.2" stroke-linecap="round"/>'
+        f'<text x="{cx}" y="{cy - 26}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="34" font-weight="600" fill="{arc_color}">{prob_pct:.1f}%</text>'
+        f'<text x="{cx}" y="{cy - 4}" text-anchor="middle" font-family="Work Sans, sans-serif" font-size="11.5" font-weight="600" fill="#64748B">PROBABILITAS RISIKO</text>'
+        f'<text x="{cx - r}" y="{cy + 18}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" fill="#94A3B8">0%</text>'
+        f'<text x="{cx}" y="{cy + 18}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600" fill="#B45309">Batas: {th_pct:.1f}%</text>'
+        f'<text x="{cx + r}" y="{cy + 18}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" fill="#94A3B8">100%</text>'
+        f'</svg>'
+    )
+
+
+def bmi_tag(val):
+    if val < 18.5:
+        return "Underweight", "#1652A8", "#EEF4FF"
+    if val < 25.0:
+        return "Normal", "#166534", "#ECFDF5"
+    if val < 30.0:
+        return "Overweight", "#9A5B00", "#FEF9E7"
+    return "Obesitas", "#991B1B", "#FEF2F2"
+
+
+def glucose_tag(val):
+    if val < 100:
+        return "Normal", "#166534", "#ECFDF5"
+    if val < 126:
+        return "Menengah", "#9A5B00", "#FEF9E7"
+    return "Tinggi", "#991B1B", "#FEF2F2"
+
+
+# ==============================================================================
+# DESIGN SYSTEM — CLINICAL CDSS + OFFICIAL ITS ACADEMIC LIGHT THEME
 # ==============================================================================
 st.markdown(
     """
@@ -56,41 +144,49 @@ st.markdown(
         font-family: 'Work Sans', -apple-system, BlinkMacSystemFont, sans-serif;
         color: #1E293B;
     }
+    .stApp { background-color: #F4F7FB; }
 
-    .stApp {
-        background-color: #F8FAFC;
-    }
-
-    /* Hide default Streamlit deploy chrome & tighten top spacing */
     #MainMenu {visibility: hidden;}
     footer {visibility: hidden;}
     .block-container {
-        padding-top: 1.6rem;
+        padding-top: 1.4rem;
         padding-bottom: 3rem;
-        max-width: 1240px;
+        max-width: 1260px;
     }
 
-    /* Custom selection & scrollbar */
-    ::selection {
-        background: #DCE7FA;
-        color: #233D80;
-    }
+    ::selection { background: #DCE7FA; color: #233D80; }
 
-    /* Top Header Bar */
+    /* Institutional Header */
     .its-header {
         background: #233D80;
         color: #FFFFFF;
-        padding: 1.35rem 1.85rem;
-        border-radius: 10px;
-        margin-bottom: 1.4rem;
+        padding: 1.25rem 1.75rem;
+        border-radius: 12px;
+        margin-bottom: 1.25rem;
         display: flex;
         justify-content: space-between;
         align-items: center;
         gap: 1rem;
     }
+    .its-brand {
+        display: flex;
+        align-items: center;
+        gap: 0.95rem;
+    }
+    .its-mark {
+        width: 42px;
+        height: 42px;
+        border-radius: 9px;
+        background: rgba(255, 255, 255, 0.12);
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
     .its-header h1 {
         color: #FFFFFF !important;
-        font-size: 1.55rem !important;
+        font-size: 1.48rem !important;
         font-weight: 700 !important;
         margin: 0 !important;
         letter-spacing: -0.02em;
@@ -98,151 +194,156 @@ st.markdown(
     }
     .its-header p {
         color: #CBD9F4;
-        font-size: 0.92rem;
-        margin: 0.35rem 0 0 0;
+        font-size: 0.88rem;
+        margin: 0.25rem 0 0 0;
     }
     .its-badge {
-        background: rgba(255, 255, 255, 0.12);
-        border: 1px solid rgba(255, 255, 255, 0.24);
+        background: rgba(246, 197, 0, 0.14);
+        border: 1px solid rgba(246, 197, 0, 0.45);
         color: #F6C500;
-        padding: 0.45rem 0.9rem;
-        border-radius: 6px;
-        font-size: 0.82rem;
+        padding: 0.4rem 0.85rem;
+        border-radius: 999px;
+        font-size: 0.8rem;
         font-weight: 600;
-        letter-spacing: 0.02em;
         white-space: nowrap;
     }
 
-    /* Tabs styling */
+    /* Clean Tabs */
     .stTabs [data-baseweb="tab-list"] {
-        gap: 1.75rem;
+        gap: 1.8rem;
         border-bottom: 1px solid #CBD5E1;
-        background-color: transparent;
-        padding-bottom: 0;
+        background: transparent;
     }
     .stTabs [data-baseweb="tab"] {
         height: 44px;
-        padding: 0 0.25rem;
-        background-color: transparent;
-        font-size: 0.98rem;
+        padding: 0 0.2rem;
+        font-size: 0.96rem;
         font-weight: 600;
-        color: #475569;
+        color: #64748B;
     }
     .stTabs [aria-selected="true"] {
         color: #233D80 !important;
         border-bottom-color: #233D80 !important;
     }
 
-    /* Clean bordered panels (full border, subtle shadow, no one-sided stripes) */
-    .panel {
-        background: #FFFFFF;
-        border: 1px solid #E2E8F0;
-        border-radius: 10px;
-        padding: 1.4rem 1.6rem;
-        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
-    }
-    .panel-title {
-        font-size: 1.05rem;
+    /* Form group headings */
+    .sec-head {
+        font-size: 0.78rem;
         font-weight: 700;
-        color: #233D80;
-        margin: 0 0 0.25rem 0;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: #1652A8;
+        margin: 0.9rem 0 0.55rem 0;
+        padding-bottom: 0.35rem;
+        border-bottom: 1px solid #E2E8F0;
     }
-    .panel-sub {
-        font-size: 0.86rem;
-        color: #475569;
-        margin: 0 0 1rem 0;
+    .sec-head-first { margin-top: 0.1rem; }
+
+    .inline-tag {
+        display: inline-block;
+        padding: 0.16rem 0.55rem;
+        border-radius: 999px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        margin-left: 0.4rem;
+        vertical-align: middle;
     }
 
-    /* Result readout */
-    .result-box {
+    /* Result panel */
+    .result-card {
         background: #FFFFFF;
         border: 1px solid #E2E8F0;
-        border-radius: 10px;
-        padding: 1.5rem 1.6rem;
-        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
-    }
-    .prob-number {
-        font-family: 'JetBrains Mono', monospace;
-        font-variant-numeric: tabular-nums;
-        font-size: 3rem;
-        font-weight: 600;
-        line-height: 1.05;
-        letter-spacing: -0.03em;
-        margin: 0.2rem 0 0.4rem 0;
+        border-radius: 12px;
+        padding: 1.35rem 1.5rem;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
     }
     .status-pill {
         display: inline-block;
-        padding: 0.35rem 0.85rem;
+        padding: 0.32rem 0.85rem;
         border-radius: 999px;
-        font-size: 0.82rem;
+        font-size: 0.78rem;
         font-weight: 700;
         letter-spacing: 0.03em;
-        margin-bottom: 0.9rem;
     }
-    .status-high {
-        background: #FEF2F2;
-        color: #991B1B;
-        border: 1px solid #FECACA;
-    }
-    .status-low {
-        background: #ECFDF5;
-        color: #166534;
-        border: 1px solid #A7F3D0;
-    }
+    .status-high { background: #FEF2F2; color: #991B1B; border: 1px solid #FECACA; }
+    .status-low  { background: #ECFDF5; color: #166534; border: 1px solid #A7F3D0; }
 
-    /* Scale bar with threshold marker */
-    .scale-wrap {
-        position: relative;
-        margin: 1.4rem 0 0.8rem 0;
+    /* 3-Threshold Decision Matrix */
+    .th-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 0.5rem;
+        margin: 0.9rem 0 1.1rem 0;
     }
-    .scale-track {
+    .th-cell {
+        border: 1px solid #E2E8F0;
+        border-radius: 8px;
+        padding: 0.55rem 0.6rem;
+        text-align: center;
+        background: #F8FAFC;
+    }
+    .th-cell-active {
+        border-color: #233D80;
+        background: #EEF4FF;
+    }
+    .th-name { font-size: 0.72rem; font-weight: 600; color: #475569; }
+    .th-val  { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; color: #64748B; }
+    .th-res-hi { font-size: 0.75rem; font-weight: 700; color: #991B1B; margin-top: 0.2rem; }
+    .th-res-lo { font-size: 0.75rem; font-weight: 700; color: #166534; margin-top: 0.2rem; }
+
+    /* Live XAI Diverging Bar */
+    .xai-title {
+        font-size: 0.82rem;
+        font-weight: 700;
+        color: #233D80;
+        margin: 1rem 0 0.2rem 0;
+        padding-top: 0.85rem;
+        border-top: 1px solid #E2E8F0;
+    }
+    .xai-sub { font-size: 0.76rem; color: #64748B; margin-bottom: 0.65rem; }
+    .xai-row {
+        display: grid;
+        grid-template-columns: 1.15fr 1.25fr 0.45fr;
+        align-items: center;
+        gap: 0.5rem;
+        margin-bottom: 0.42rem;
+        font-size: 0.8rem;
+    }
+    .xai-fname { color: #1E293B; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .xai-bar-wrap {
+        display: grid;
+        grid-template-columns: 1fr 1px 1fr;
+        align-items: center;
         height: 12px;
-        background: #E2E8F0;
-        border-radius: 999px;
+        background: #F1F5F9;
+        border-radius: 4px;
         overflow: hidden;
-        position: relative;
     }
-    .scale-fill-high {
-        height: 100%;
-        background: #B91C1C;
-        border-radius: 999px;
-        transition: width 0.25s ease-out;
-    }
-    .scale-fill-low {
-        height: 100%;
-        background: #233D80;
-        border-radius: 999px;
-        transition: width 0.25s ease-out;
-    }
-    .scale-marker {
-        position: absolute;
-        top: -6px;
-        width: 3px;
-        height: 24px;
-        background: #D97706;
-        border-radius: 2px;
-    }
-    .scale-labels {
-        display: flex;
-        justify-content: space-between;
+    .xai-neg-side { display: flex; justify-content: flex-end; height: 100%; }
+    .xai-pos-side { display: flex; justify-content: flex-start; height: 100%; }
+    .xai-axis { background: #94A3B8; height: 100%; }
+    .xai-neg-bar { background: #1652A8; height: 100%; border-radius: 3px 0 0 3px; }
+    .xai-pos-bar { background: #B91C1C; height: 100%; border-radius: 0 3px 3px 0; }
+    .xai-num {
         font-family: 'JetBrains Mono', monospace;
-        font-size: 0.78rem;
-        color: #64748B;
-        margin-top: 0.45rem;
+        font-variant-numeric: tabular-nums;
+        font-size: 0.74rem;
+        text-align: right;
+        font-weight: 600;
     }
 
-    /* Compact stat row */
+    /* Stat Strip */
     .stat-grid {
         display: grid;
         grid-template-columns: repeat(4, 1fr);
         gap: 0.9rem;
-        margin: 0.8rem 0 1.4rem 0;
+        margin: 0.8rem 0 1.3rem 0;
     }
     .stat-item {
         background: #FFFFFF;
         border: 1px solid #E2E8F0;
-        border-radius: 8px;
-        padding: 1rem 1.15rem;
+        border-radius: 10px;
+        padding: 0.95rem 1.15rem;
     }
     .stat-val {
         font-family: 'JetBrains Mono', monospace;
@@ -250,44 +351,52 @@ st.markdown(
         font-size: 1.55rem;
         font-weight: 600;
         color: #233D80;
-        line-height: 1.15;
     }
-    .stat-lbl {
-        font-size: 0.82rem;
-        color: #475569;
-        margin-top: 0.25rem;
-    }
+    .stat-lbl { font-size: 0.82rem; color: #475569; margin-top: 0.2rem; }
 
-    /* Disclaimer notice */
+    /* Disclaimer */
     .disclaimer {
         background: #FEF9E7;
         border: 1px solid #F3D97E;
         border-radius: 8px;
-        padding: 0.85rem 1.1rem;
-        font-size: 0.86rem;
+        padding: 0.75rem 0.95rem;
+        font-size: 0.8rem;
         color: #714500;
         line-height: 1.45;
-        margin-top: 1rem;
+        margin-top: 0.95rem;
     }
-
-    /* Tabular numbers in dataframes */
-    .stDataFrame {
-        font-variant-numeric: tabular-nums;
+    .info-banner {
+        background: #FFFFFF;
+        border: 1px solid #CBD5E1;
+        border-radius: 10px;
+        padding: 0.9rem 1.15rem;
+        font-size: 0.86rem;
+        color: #334155;
+        line-height: 1.5;
+        margin-bottom: 1.1rem;
     }
+    .stDataFrame { font-variant-numeric: tabular-nums; }
     </style>
     """,
     unsafe_allow_html=True,
 )
 
 # ==============================================================================
-# HEADER INSTITUSI
+# HEADER INSTITUSI DENGAN IKON SVG PULSE
 # ==============================================================================
 st.markdown(
     f"""
     <div class="its-header">
-        <div>
-            <h1>Simulasi Prediksi Risiko Stroke</h1>
-            <p>Final Project Data Mining &amp; Visualisasi — Kelompok 5 &nbsp;|&nbsp; Model Terpilih (CV PR-AUC): <strong>{meta['best_model_name']}</strong> ({meta['feature_label']}, {meta['imbalance_strategy']})</p>
+        <div class="its-brand">
+            <div class="its-mark">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F6C500" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="22 12 18 12 15 20 9 4 6 12 2 12"></polyline>
+                </svg>
+            </div>
+            <div>
+                <h1>Simulasi Prediksi Risiko Stroke</h1>
+                <p>Final Project Data Mining &amp; Visualisasi — Kelompok 5 &nbsp;|&nbsp; Model Final (CV PR-AUC): <strong>{meta['best_model_name']}</strong> ({meta['feature_label']}, {meta['imbalance_strategy']})</p>
+            </div>
         </div>
         <div class="its-badge">Prototipe Akademik • Non-Klinis</div>
     </div>
@@ -296,7 +405,7 @@ st.markdown(
 )
 
 # ==============================================================================
-# PRESET STATE UNTUK DEMO CEPAT SAAT PRESENTASI
+# PRESET PROFIL CEPAT UNTUK DEMO PRESENTASI
 # ==============================================================================
 PRESETS = {
     "low": {
@@ -333,98 +442,110 @@ tab_pred, tab_eda, tab_model = st.tabs([
 ])
 
 # ==============================================================================
-# TAB 1: SIMULASI RISIKO (2-KOLOM OPERATE MODE — LIVE RESULT)
+# TAB 1: SIMULASI RISIKO (SPLIT-SCREEN LIVE CDSS + PER-PATIENT XAI)
 # ==============================================================================
 with tab_pred:
-    # Quick preset buttons for seamless live presentation demo
-    pcol0, pcol1, pcol2, pcol3 = st.columns([1.4, 1, 1, 1.2])
-    with pcol0:
+    p0, p1, p2, p3 = st.columns([1.3, 1, 1, 1.1])
+    with p0:
         st.markdown(
-            "<div style='padding-top:0.4rem;font-size:0.88rem;font-weight:600;color:#475569;'>Contoh Profil Cepat:</div>",
+            "<div style='padding-top:0.42rem;font-size:0.86rem;font-weight:600;color:#475569;'>Simulasi Cepat (1 Klik):</div>",
             unsafe_allow_html=True,
         )
-    with pcol1:
+    with p1:
         st.button("Usia Muda (32 thn)", on_click=apply_preset, args=("low",), use_container_width=True)
-    with pcol2:
+    with p2:
         st.button("Menengah (55 thn)", on_click=apply_preset, args=("mid",), use_container_width=True)
-    with pcol3:
+    with p3:
         st.button("Usia Lanjut (74 thn)", on_click=apply_preset, args=("high",), use_container_width=True)
 
-    st.markdown("<div style='height:0.6rem'></div>", unsafe_allow_html=True)
+    st.markdown("<div style='height:0.5rem'></div>", unsafe_allow_html=True)
 
-    col_left, col_right = st.columns([1.32, 1.0], gap="large")
+    col_left, col_right = st.columns([1.22, 1.0], gap="large")
 
     with col_left:
         with st.container(border=True):
-            st.markdown(
-                "<div class='panel-title'>Profil 8 Fitur Utama (Top-8)</div>"
-                "<div class='panel-sub'>Ubah nilai di bawah ini — estimasi probabilitas di sisi kanan otomatis diperbarui.</div>",
-                unsafe_allow_html=True,
-            )
-
-            c_a, c_b = st.columns(2, gap="medium")
-            with c_a:
-                age = st.slider("Usia (tahun)", 1.0, 90.0, step=1.0, key="in_age")
-                avg_glucose_level = st.number_input(
-                    "Rata-rata Glukosa Darah (mg/dL)", 50.0, 300.0, step=1.0, key="in_avg_glucose_level"
-                )
-                bmi = st.number_input(
-                    "Indeks Massa Tubuh / BMI (kg/m²)", 10.0, 70.0, step=0.1, key="in_bmi"
-                )
-                hypertension = st.selectbox(
-                    "Riwayat Hipertensi",
-                    options=[0, 1],
-                    format_func=lambda x: "Ya" if x == 1 else "Tidak",
-                    key="in_hypertension",
-                )
-
-            with c_b:
-                heart_disease = st.selectbox(
-                    "Riwayat Penyakit Jantung",
-                    options=[0, 1],
-                    format_func=lambda x: "Ya" if x == 1 else "Tidak",
-                    key="in_heart_disease",
-                )
+            # Group 1: Demografi
+            st.markdown("<div class='sec-head sec-head-first'>1. Demografi &amp; Sosial</div>", unsafe_allow_html=True)
+            age = st.slider("Usia Pasien (tahun)", 1.0, 90.0, step=1.0, key="in_age")
+            d1, d2 = st.columns(2, gap="medium")
+            with d1:
                 ever_married = st.selectbox(
                     "Status Pernikahan (Pernah Menikah)",
                     options=["Yes", "No"],
                     format_func=lambda x: "Ya" if x == "Yes" else "Belum",
                     key="in_ever_married",
                 )
+            with d2:
                 work_type = st.selectbox(
                     "Tipe Pekerjaan",
                     options=["Private", "Self-employed", "Govt_job", "children", "Never_worked"],
                     key="in_work_type",
                 )
-                smoking_status = st.selectbox(
-                    "Status Merokok",
-                    options=["never smoked", "formerly smoked", "smokes", "Unknown"],
-                    key="in_smoking_status",
+
+            # Group 2: Biometrik & Riwayat Medis
+            st.markdown("<div class='sec-head'>2. Biometrik &amp; Riwayat Medis</div>", unsafe_allow_html=True)
+            m1, m2 = st.columns(2, gap="medium")
+            with m1:
+                avg_glucose_level = st.number_input(
+                    "Rata-rata Glukosa Darah (mg/dL)", 50.0, 300.0, step=1.0, key="in_avg_glucose_level"
+                )
+                g_lbl, g_fg, g_bg = glucose_tag(avg_glucose_level)
+                st.markdown(
+                    f"<span style='font-size:0.78rem;color:#64748B;'>Kategori glukosa:</span>"
+                    f"<span class='inline-tag' style='color:{g_fg};background:{g_bg};'>{g_lbl}</span>",
+                    unsafe_allow_html=True,
+                )
+                hypertension = st.selectbox(
+                    "Hipertensi",
+                    options=[0, 1],
+                    format_func=lambda x: "Ya" if x == 1 else "Tidak",
+                    key="in_hypertension",
+                )
+            with m2:
+                bmi = st.number_input(
+                    "Indeks Massa Tubuh / BMI (kg/m²)", 10.0, 70.0, step=0.1, key="in_bmi"
+                )
+                b_lbl, b_fg, b_bg = bmi_tag(bmi)
+                st.markdown(
+                    f"<span style='font-size:0.78rem;color:#64748B;'>Kategori BMI:</span>"
+                    f"<span class='inline-tag' style='color:{b_fg};background:{b_bg};'>{b_lbl}</span>",
+                    unsafe_allow_html=True,
+                )
+                heart_disease = st.selectbox(
+                    "Penyakit Jantung",
+                    options=[0, 1],
+                    format_func=lambda x: "Ya" if x == 1 else "Tidak",
+                    key="in_heart_disease",
                 )
 
-            st.markdown("<hr style='margin:0.9rem 0;border:none;border-top:1px solid #E2E8F0;'>", unsafe_allow_html=True)
+            # Group 3: Gaya Hidup & Batas Keputusan
+            st.markdown("<div class='sec-head'>3. Gaya Hidup &amp; Batas Keputusan</div>", unsafe_allow_html=True)
+            smoking_status = st.selectbox(
+                "Status Merokok",
+                options=["never smoked", "formerly smoked", "smokes", "Unknown"],
+                key="in_smoking_status",
+            )
 
             mode_th = st.radio(
-                "Batas Keputusan (Threshold):",
+                "Mode Batas Keputusan (Threshold):",
                 options=[
-                    f"Prioritas Recall — Optimal F2 ({meta['threshold_f2']:.3f})",
-                    f"Seimbang — Optimal F1 ({meta['threshold_f1']:.3f})",
+                    f"Prioritas Recall — F2 ({meta['threshold_f2']:.3f})",
+                    f"Seimbang — F1 ({meta['threshold_f1']:.3f})",
                     "Bawaan — Default (0.500)",
                 ],
                 horizontal=True,
             )
-            if "Optimal F2" in mode_th:
+            if "F2" in mode_th:
                 threshold = float(meta["threshold_f2"])
-                th_desc = "Memaksimalkan F2 di data latih (Recall uji 0,82; Precision 0,1105)."
-            elif "Optimal F1" in mode_th:
+                active_key = "f2"
+            elif "F1" in mode_th:
                 threshold = float(meta["threshold_f1"])
-                th_desc = "Menyeimbangkan Precision dan Recall (F1 out-of-fold)."
+                active_key = "f1"
             else:
                 threshold = 0.50
-                th_desc = "Batas standar 50% (Recall uji hanya 0,42 — banyak stroke terlewat)."
-            st.caption(th_desc)
+                active_key = "def"
 
-    # Live model inference
+    # Live inference + Live per-patient TreeSHAP
     input_dict = {
         "age": age,
         "hypertension": hypertension,
@@ -440,50 +561,74 @@ with tab_pred:
     pred = int(prob >= threshold)
     prob_pct = prob * 100.0
     th_pct = threshold * 100.0
+    shap_ranked = compute_live_shap(model, input_df)[:5]
+    max_abs = max(max(abs(v) for _, v in shap_ranked), 0.15)
+
+    # Build live diverging XAI rows HTML
+    xai_rows_html = []
+    for fk, sval in shap_ranked:
+        lbl = FEATURE_LABELS[fk]
+        w_pct = min(100.0, (abs(sval) / max_abs) * 100.0)
+        if sval >= 0:
+            neg_html = ""
+            pos_html = f"<div class='xai-pos-bar' style='width:{w_pct:.1f}%;'></div>"
+            num_col = "#991B1B"
+            sign = "+"
+        else:
+            neg_html = f"<div class='xai-neg-bar' style='width:{w_pct:.1f}%;'></div>"
+            pos_html = ""
+            num_col = "#1652A8"
+            sign = ""
+        xai_rows_html.append(
+            f"<div class='xai-row'>"
+            f"<div class='xai-fname'>{lbl}</div>"
+            f"<div class='xai-bar-wrap'>"
+            f"<div class='xai-neg-side'>{neg_html}</div>"
+            f"<div class='xai-axis'></div>"
+            f"<div class='xai-pos-side'>{pos_html}</div>"
+            f"</div>"
+            f"<div class='xai-num' style='color:{num_col};'>{sign}{sval:.2f}</div>"
+            f"</div>"
+        )
+
+    # 3-threshold comparison strip
+    th_items = [
+        ("f2", "Optimal F2", float(meta["threshold_f2"])),
+        ("f1", "Optimal F1", float(meta["threshold_f1"])),
+        ("def", "Default", 0.50),
+    ]
+    th_cells = []
+    for k_th, name_th, val_th in th_items:
+        cls_active = " th-cell-active" if k_th == active_key else ""
+        is_pos = prob >= val_th
+        res_cls = "th-res-hi" if is_pos else "th-res-lo"
+        res_txt = "Di Atas Batas" if is_pos else "Di Bawah Batas"
+        th_cells.append(
+            f"<div class='th-cell{cls_active}'>"
+            f"<div class='th-name'>{name_th}</div>"
+            f"<div class='th-val'>{val_th*100:.1f}%</div>"
+            f"<div class='{res_cls}'>{res_txt}</div>"
+            f"</div>"
+        )
 
     with col_right:
         pill_cls = "status-high" if pred == 1 else "status-low"
         pill_txt = "DI ATAS BATAS — PERLU PERHATIAN" if pred == 1 else "DI BAWAH BATAS — RISIKO RENDAH"
-        num_color = "#991B1B" if pred == 1 else "#233D80"
-        fill_cls = "scale-fill-high" if pred == 1 else "scale-fill-low"
-        bar_w = min(max(prob_pct, 1.5), 100.0)
-        th_pos = min(max(th_pct, 2.0), 98.0)
+        gauge_svg = render_svg_gauge(prob_pct, th_pct, pred == 1)
 
-        interp = (
-            f"Estimasi probabilitas (<strong>{prob_pct:.2f}%</strong>) melampaui batas keputusan aktif "
-            f"(<strong>{th_pct:.1f}%</strong>). Pada mode skrining awal, hasil ini menandai perlunya evaluasi medis lebih lanjut."
-            if pred == 1
-            else f"Estimasi probabilitas (<strong>{prob_pct:.2f}%</strong>) berada di bawah batas keputusan aktif "
-            f"(<strong>{th_pct:.1f}%</strong>). Tetap jaga pemantauan rutin tekanan darah, gula darah, dan gaya hidup."
+        result_html = (
+            f'<div class="result-card">'
+            f'<div style="font-size:1.05rem;font-weight:700;color:#233D80;margin-bottom:0.45rem;">Hasil Simulasi Real-Time</div>'
+            f'<div style="margin-bottom:0.35rem;"><span class="status-pill {pill_cls}">{pill_txt}</span></div>'
+            f'{gauge_svg}'
+            f'<div class="th-grid">{"".join(th_cells)}</div>'
+            f'<div class="xai-title">Kontribusi Fitur pada Pasien Ini (Live TreeSHAP)</div>'
+            f'<div class="xai-sub">Merah (+) mendorong skor risiko naik &nbsp;&bull;&nbsp; Biru (&minus;) menurunkan skor (log-odds model, bukan sebab-akibat).</div>'
+            f'{"".join(xai_rows_html)}'
+            f'<div class="disclaimer"><strong>Batasan Akademik:</strong> Simulasi edukasi berbasis <em>Stroke Prediction Dataset</em> (Kaggle), bukan alat diagnosis klinis. Pada batas F2 (0,195), Recall uji 0,82 namun Precision 11,05% (330 alarm keliru).</div>'
+            f'</div>'
         )
-
-        st.markdown(
-            f"""
-            <div class="result-box">
-                <div class="panel-title">Hasil Simulasi Model</div>
-                <div class="panel-sub">Keluaran probabilitas XGBoost (Top-8, Cost-Sensitive)</div>
-                <div class="status-pill {pill_cls}">{pill_txt}</div>
-                <div style="font-size:0.82rem;color:#64748B;text-transform:uppercase;letter-spacing:0.04em;font-weight:600;">Estimasi Probabilitas Risiko</div>
-                <div class="prob-number" style="color:{num_color};">{prob_pct:.2f}%</div>
-                <div class="scale-wrap">
-                    <div class="scale-track">
-                        <div class="{fill_cls}" style="width:{bar_w:.1f}%;"></div>
-                    </div>
-                    <div class="scale-marker" style="left:calc({th_pos:.1f}% - 1.5px);" title="Batas Keputusan {th_pct:.1f}%"></div>
-                    <div class="scale-labels">
-                        <span>0%</span>
-                        <span style="color:#B45309;font-weight:600;">Batas aktif: {th_pct:.1f}%</span>
-                        <span>100%</span>
-                    </div>
-                </div>
-                <p style="font-size:0.9rem;color:#334155;line-height:1.55;margin:1rem 0 0 0;">{interp}</p>
-                <div class="disclaimer">
-                    <strong>Batasan Akademik:</strong> Aplikasi ini adalah prototipe edukasi berbasis dataset publik Kaggle (<em>Stroke Prediction Dataset</em>), bukan alat diagnosis klinis. Pada batas F2 (0,195), Precision uji tercatat 11,05% (330 alarm keliru).
-                </div>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
+        st.markdown(result_html, unsafe_allow_html=True)
 
 # ==============================================================================
 # TAB 2: EKSPLORASI DATA (EDA)
@@ -559,11 +704,11 @@ with tab_eda:
 with tab_model:
     st.markdown(
         """
-        <div class="disclaimer" style="margin-top:0;margin-bottom:1.1rem;background:#F3F6FC;border-color:#CBD5E1;color:#1E293B;">
-            <strong>Catatan Transparansi Evaluasi:</strong> <strong>XGBoost (Top-8, Cost-Sensitive)</strong> dipilih berdasarkan skor
+        <div class="info-banner">
+            <strong>Transparansi Evaluasi:</strong> <strong>XGBoost (Top-8, Cost-Sensitive)</strong> dipilih berdasarkan skor
             <strong>CV PR-AUC tertinggi (0,2083)</strong> sebelum membuka data uji. Pada held-out test set (1.022 sampel; 50 stroke),
             <strong>Random Forest</strong> mencatat Test PR-AUC tertinggi (0,2584) dan <strong>LightGBM</strong> tertinggi di ROC-AUC (0,8416),
-            Precision, F1, F2, serta Balanced Accuracy. Pilihan model tidak diubah setelah melihat data uji agar evaluasi tetap objektif.
+            Precision, F1, F2, serta Balanced Accuracy. Pilihan model tidak diganti setelah melihat data uji agar evaluasi tetap objektif.
         </div>
         """,
         unsafe_allow_html=True,
