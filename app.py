@@ -105,11 +105,11 @@ def render_svg_gauge(prob_pct, th_pct, is_high):
         f'<path d="M {cx-r} {cy} A {r} {r} 0 0 1 {cx+r} {cy}" fill="none" stroke="#E2E8F0" stroke-width="15" stroke-linecap="round"/>'
         f'<path d="M {cx-r} {cy} A {r} {r} 0 0 1 {cx+r} {cy}" fill="none" stroke="{arc_color}" stroke-width="15" stroke-linecap="round" stroke-dasharray="{fill_len:.2f} {arc_len:.2f}"/>'
         f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" stroke="#D97706" stroke-width="3.2" stroke-linecap="round"/>'
-        f'<text x="{cx}" y="{cy - 26}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="34" font-weight="600" fill="{arc_color}">{prob_pct:.1f}%</text>'
-        f'<text x="{cx}" y="{cy - 4}" text-anchor="middle" font-family="Work Sans, sans-serif" font-size="11.5" font-weight="600" fill="#64748B">PROBABILITAS RISIKO</text>'
-        f'<text x="{cx - r}" y="{cy + 18}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" fill="#94A3B8">0%</text>'
-        f'<text x="{cx}" y="{cy + 18}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600" fill="#B45309">Batas: {th_pct:.1f}%</text>'
-        f'<text x="{cx + r}" y="{cy + 18}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" fill="#94A3B8">100%</text>'
+        f'<text x="{cx}" y="{cy - 26}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="34" font-weight="600" fill="{arc_color}">{prob_pct:.1f}</text>'
+        f'<text x="{cx}" y="{cy - 4}" text-anchor="middle" font-family="Work Sans, sans-serif" font-size="11" font-weight="600" fill="#64748B">SKOR RISIKO RELATIF (0–100)</text>'
+        f'<text x="{cx - r}" y="{cy + 18}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" fill="#94A3B8">0</text>'
+        f'<text x="{cx}" y="{cy + 18}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600" fill="#B45309">Batas: {th_pct:.1f}</text>'
+        f'<text x="{cx + r}" y="{cy + 18}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" fill="#94A3B8">100</text>'
         f'</svg>'
     )
 
@@ -702,7 +702,7 @@ with tab_pred:
             f'<div class="xai-title">Kontribusi Fitur pada Pasien Ini (Live TreeSHAP)</div>'
             f'<div class="xai-sub">Merah (+) mendorong skor risiko naik &nbsp;&bull;&nbsp; Biru (&minus;) menurunkan skor (log-odds model, bukan sebab-akibat).</div>'
             f'{"".join(xai_rows_html)}'
-            f'<div class="disclaimer"><strong>Batasan Akademik:</strong> Simulasi edukasi berbasis <em>Stroke Prediction Dataset</em> (Kaggle), bukan alat diagnosis klinis. Pada batas F2 (0,195), Recall uji 0,82 namun Precision 11,05% (330 alarm keliru).</div>'
+            f'<div class="disclaimer"><strong>Batasan Akademik:</strong> Simulasi edukasi berbasis <em>Stroke Prediction Dataset</em> (Kaggle), bukan alat diagnosis klinis. Skor bersifat <strong>relatif (non-kalibrasi)</strong> akibat pembobotan kelas (<em>scale_pos_weight</em>), bukan probabilitas klinis absolut. Pada batas F2 (19,5), Recall uji 0,82 namun Precision 11,05% (330 alarm keliru / ~9 alarm per 1 kasus benar).</div>'
             f'</div>'
         )
         st.markdown(result_html, unsafe_allow_html=True)

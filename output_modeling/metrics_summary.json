@@ -669,5 +669,24 @@
         "mean_abs_shap": 0.022446446120738983
       }
     ]
+  },
+  "baseline_age_only": {
+    "model": "Baseline Logistic Regression (Age Only)",
+    "cv_pr_auc": 0.1664,
+    "cv_pr_sd": 0.0163,
+    "cv_roc_auc": 0.8343,
+    "cv_roc_sd": 0.0251,
+    "oof_th_f2": 0.485,
+    "equivalent_age_cutoff": 57.0,
+    "test_pr_auc": 0.2087,
+    "test_roc_auc": 0.8347,
+    "test_recall": 0.84,
+    "test_precision": 0.1308,
+    "test_f1": 0.2264,
+    "test_f2": 0.4031,
+    "test_balanced_acc": 0.7765,
+    "test_tp": 42,
+    "test_fp": 279,
+    "brier_constant_base_rate": 0.0465
   }
 }
