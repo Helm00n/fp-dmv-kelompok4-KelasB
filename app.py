@@ -376,6 +376,83 @@ st.markdown(
         margin-bottom: 1.1rem;
     }
     .stDataFrame { font-variant-numeric: tabular-nums; }
+
+    /* ====================================================================== */
+    /* RESPONSIVE MOBILE & TABLET LAYOUT (<= 768px)                           */
+    /* ====================================================================== */
+    @media (max-width: 768px) {
+        .block-container {
+            padding-top: 2.6rem !important;
+            padding-left: 0.85rem !important;
+            padding-right: 0.85rem !important;
+            padding-bottom: 2rem !important;
+        }
+        .its-header {
+            flex-direction: column;
+            align-items: flex-start;
+            padding: 1rem 1.15rem;
+            gap: 0.7rem;
+        }
+        .its-brand {
+            align-items: flex-start;
+            gap: 0.75rem;
+        }
+        .its-mark {
+            width: 36px;
+            height: 36px;
+        }
+        .its-header h1 {
+            font-size: 1.22rem !important;
+        }
+        .its-header p {
+            font-size: 0.8rem;
+            line-height: 1.4;
+        }
+        .its-badge {
+            font-size: 0.74rem;
+            padding: 0.28rem 0.7rem;
+        }
+        .stTabs [data-baseweb="tab-list"] {
+            gap: 0.9rem;
+            overflow-x: auto;
+            flex-wrap: nowrap;
+        }
+        .stTabs [data-baseweb="tab"] {
+            font-size: 0.86rem;
+            white-space: nowrap;
+        }
+        .stat-grid {
+            grid-template-columns: repeat(2, 1fr);
+            gap: 0.65rem;
+        }
+        .stat-item {
+            padding: 0.8rem 0.9rem;
+        }
+        .stat-val {
+            font-size: 1.3rem;
+        }
+        .result-card {
+            padding: 1.1rem 1rem;
+        }
+        .th-grid {
+            gap: 0.4rem;
+        }
+        .th-cell {
+            padding: 0.48rem 0.35rem;
+        }
+        .th-name { font-size: 0.68rem; }
+        .th-val  { font-size: 0.72rem; }
+        .th-res-hi, .th-res-lo { font-size: 0.68rem; }
+        .xai-row {
+            grid-template-columns: 1.05fr 1fr 0.42fr;
+            gap: 0.35rem;
+            font-size: 0.76rem;
+        }
+        .stRadio [role="radiogroup"] {
+            flex-wrap: wrap !important;
+            gap: 0.4rem !important;
+        }
+    }
     </style>
     """,
     unsafe_allow_html=True,
