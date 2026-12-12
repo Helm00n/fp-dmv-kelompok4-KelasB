@@ -1,0 +1,10 @@
+numpy
+pandas
+scipy
+scikit-learn==1.10.0
+imbalanced-learn==0.14.2
+xgboost==3.4.1
+lightgbm
+joblib
+openpyxl
+streamlit

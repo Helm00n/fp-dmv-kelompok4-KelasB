@@ -1,0 +1,673 @@
+{
+  "dataset_raw_shape": [
+    5110,
+    12
+  ],
+  "dataset_clean_shape": [
+    5109,
+    11
+  ],
+  "stroke_count": 249,
+  "stroke_pct": 4.87,
+  "imbalance_ratio": 19.52,
+  "bmi_missing_count": 201,
+  "bmi_missing_rate_stroke_pct": 16.06,
+  "bmi_missing_rate_non_stroke_pct": 3.31,
+  "bmi_missing_chi2_p": 3.1555650947719164e-23,
+  "imputation_eval": [
+    {
+      "metode": "Regression",
+      "MAE": 5.4383,
+      "RMSE": 7.7359
+    },
+    {
+      "metode": "MICE",
+      "MAE": 5.4381,
+      "RMSE": 7.743
+    },
+    {
+      "metode": "KNN (k=5)",
+      "MAE": 5.8012,
+      "RMSE": 8.057
+    },
+    {
+      "metode": "Group Median",
+      "MAE": 5.4895,
+      "RMSE": 8.1186
+    },
+    {
+      "metode": "Global Median",
+      "MAE": 6.3104,
+      "RMSE": 8.7044
+    }
+  ],
+  "best_imputation": "Regression",
+  "bmi_gt_60_count": 13,
+  "chi_square": [
+    {
+      "variabel": "gender",
+      "chi2": 0.34,
+      "df": 1,
+      "p_chi2": 0.5598,
+      "p_monte_carlo": NaN,
+      "min_expected": 103.0799,
+      "Cramers_V": 0.0082,
+      "asumsi": "OK",
+      "keputusan": "Tidak signifikan"
+    },
+    {
+      "variabel": "ever_married",
+      "chi2": 58.8678,
+      "df": 1,
+      "p_chi2": 0.0,
+      "p_monte_carlo": NaN,
+      "min_expected": 85.5831,
+      "Cramers_V": 0.1073,
+      "asumsi": "OK",
+      "keputusan": "Signifikan"
+    },
+    {
+      "variabel": "work_type",
+      "chi2": 49.1591,
+      "df": 4,
+      "p_chi2": 0.0,
+      "p_monte_carlo": 0.0002,
+      "min_expected": 1.0722,
+      "Cramers_V": 0.0981,
+      "asumsi": "Expected < 5 (cek p_MC)",
+      "keputusan": "Signifikan"
+    },
+    {
+      "variabel": "Residence_type",
+      "chi2": 1.075,
+      "df": 1,
+      "p_chi2": 0.2998,
+      "p_monte_carlo": NaN,
+      "min_expected": 122.4774,
+      "Cramers_V": 0.0145,
+      "asumsi": "OK",
+      "keputusan": "Tidak signifikan"
+    },
+    {
+      "variabel": "smoking_status",
+      "chi2": 29.2257,
+      "df": 3,
+      "p_chi2": 0.0,
+      "p_monte_carlo": NaN,
+      "min_expected": 38.4539,
+      "Cramers_V": 0.0756,
+      "asumsi": "OK",
+      "keputusan": "Signifikan"
+    },
+    {
+      "variabel": "hypertension",
+      "chi2": 81.5731,
+      "df": 1,
+      "p_chi2": 0.0,
+      "p_monte_carlo": NaN,
+      "min_expected": 24.2713,
+      "Cramers_V": 0.1264,
+      "asumsi": "OK",
+      "keputusan": "Signifikan"
+    },
+    {
+      "variabel": "heart_disease",
+      "chi2": 90.2294,
+      "df": 1,
+      "p_chi2": 0.0,
+      "p_monte_carlo": NaN,
+      "min_expected": 13.4516,
+      "Cramers_V": 0.1329,
+      "asumsi": "OK",
+      "keputusan": "Signifikan"
+    }
+  ],
+  "mann_whitney": [
+    {
+      "variabel": "age",
+      "median_stroke": 71.0,
+      "median_tidak_stroke": 43.0,
+      "U": 1009878.5,
+      "p-value": 0.0,
+      "rank_biserial_r": 0.669,
+      "keputusan": "Signifikan"
+    },
+    {
+      "variabel": "avg_glucose_level",
+      "median_stroke": 105.22,
+      "median_tidak_stroke": 91.465,
+      "U": 739058.0,
+      "p-value": 0.0,
+      "rank_biserial_r": 0.2214,
+      "keputusan": "Signifikan"
+    },
+    {
+      "variabel": "bmi",
+      "median_stroke": 29.8,
+      "median_tidak_stroke": 28.2,
+      "U": 702860.5,
+      "p-value": 0.0,
+      "rank_biserial_r": 0.1616,
+      "keputusan": "Signifikan"
+    },
+    {
+      "variabel": "bmi (tanpa imputasi)",
+      "median_stroke": 29.7,
+      "median_tidak_stroke": 28.0,
+      "U": 568828.0,
+      "p-value": 0.0001,
+      "rank_biserial_r": 0.1584,
+      "keputusan": "Signifikan"
+    }
+  ],
+  "feature_selection": [
+    {
+      "fitur": "age",
+      "MI": 0.0376,
+      "RFE": 1.0,
+      "Lasso_L1": 1.8208,
+      "skor_konsensus": 1.0
+    },
+    {
+      "fitur": "hypertension",
+      "MI": 0.0074,
+      "RFE": 1.0,
+      "Lasso_L1": 0.5715,
+      "skor_konsensus": 0.4866
+    },
+    {
+      "fitur": "bmi",
+      "MI": 0.0129,
+      "RFE": 1.0,
+      "Lasso_L1": 0.1046,
+      "skor_konsensus": 0.4475
+    },
+    {
+      "fitur": "ever_married",
+      "MI": 0.011,
+      "RFE": 1.0,
+      "Lasso_L1": 0.1277,
+      "skor_konsensus": 0.4345
+    },
+    {
+      "fitur": "avg_glucose_level",
+      "MI": 0.0054,
+      "RFE": 1.0,
+      "Lasso_L1": 0.2009,
+      "skor_konsensus": 0.3979
+    },
+    {
+      "fitur": "work_type",
+      "MI": 0.0036,
+      "RFE": 0.5729,
+      "Lasso_L1": 0.0787,
+      "skor_konsensus": 0.1686
+    },
+    {
+      "fitur": "heart_disease",
+      "MI": 0.0044,
+      "RFE": 0.5,
+      "Lasso_L1": 0.0884,
+      "skor_konsensus": 0.1448
+    },
+    {
+      "fitur": "smoking_status",
+      "MI": 0.0009,
+      "RFE": 0.4476,
+      "Lasso_L1": 0.1467,
+      "skor_konsensus": 0.1011
+    },
+    {
+      "fitur": "gender",
+      "MI": 0.0017,
+      "RFE": 0.3333,
+      "Lasso_L1": 0.0772,
+      "skor_konsensus": 0.0444
+    },
+    {
+      "fitur": "Residence_type",
+      "MI": 0.0013,
+      "RFE": 0.25,
+      "Lasso_L1": 0.1373,
+      "skor_konsensus": 0.015
+    }
+  ],
+  "selected_features": [
+    "age",
+    "hypertension",
+    "bmi",
+    "ever_married",
+    "avg_glucose_level",
+    "work_type",
+    "heart_disease",
+    "smoking_status"
+  ],
+  "cv_ablation": [
+    {
+      "fitur": "All-10",
+      "strategi": "Cost-Sensitive",
+      "model": "Logistic Regression",
+      "CV_PR_AUC": 0.1934,
+      "CV_PR_SD": 0.0459,
+      "CV_ROC_AUC": 0.8397,
+      "CV_ROC_SD": 0.0191,
+      "CV_Recall": 0.814,
+      "CV_F1": 0.2347
+    },
+    {
+      "fitur": "Top-8",
+      "strategi": "Cost-Sensitive",
+      "model": "Logistic Regression",
+      "CV_PR_AUC": 0.1932,
+      "CV_PR_SD": 0.0403,
+      "CV_ROC_AUC": 0.8401,
+      "CV_ROC_SD": 0.0193,
+      "CV_Recall": 0.804,
+      "CV_F1": 0.2297
+    },
+    {
+      "fitur": "Top-8",
+      "strategi": "SMOTE",
+      "model": "Logistic Regression",
+      "CV_PR_AUC": 0.1907,
+      "CV_PR_SD": 0.0439,
+      "CV_ROC_AUC": 0.8351,
+      "CV_ROC_SD": 0.0231,
+      "CV_Recall": 0.7891,
+      "CV_F1": 0.2268
+    },
+    {
+      "fitur": "All-10",
+      "strategi": "SMOTE",
+      "model": "Logistic Regression",
+      "CV_PR_AUC": 0.1882,
+      "CV_PR_SD": 0.0444,
+      "CV_ROC_AUC": 0.8345,
+      "CV_ROC_SD": 0.0243,
+      "CV_Recall": 0.7841,
+      "CV_F1": 0.2269
+    },
+    {
+      "fitur": "Top-8",
+      "strategi": "Cost-Sensitive",
+      "model": "XGBoost",
+      "CV_PR_AUC": 0.1846,
+      "CV_PR_SD": 0.0293,
+      "CV_ROC_AUC": 0.8161,
+      "CV_ROC_SD": 0.0283,
+      "CV_Recall": 0.5476,
+      "CV_F1": 0.2306
+    },
+    {
+      "fitur": "Top-8",
+      "strategi": "Cost-Sensitive",
+      "model": "Random Forest",
+      "CV_PR_AUC": 0.1793,
+      "CV_PR_SD": 0.0223,
+      "CV_ROC_AUC": 0.8283,
+      "CV_ROC_SD": 0.0224,
+      "CV_Recall": 0.7236,
+      "CV_F1": 0.2269
+    },
+    {
+      "fitur": "All-10",
+      "strategi": "Cost-Sensitive",
+      "model": "LightGBM",
+      "CV_PR_AUC": 0.1767,
+      "CV_PR_SD": 0.0243,
+      "CV_ROC_AUC": 0.8089,
+      "CV_ROC_SD": 0.0304,
+      "CV_Recall": 0.5578,
+      "CV_F1": 0.213
+    },
+    {
+      "fitur": "All-10",
+      "strategi": "Cost-Sensitive",
+      "model": "XGBoost",
+      "CV_PR_AUC": 0.1762,
+      "CV_PR_SD": 0.0177,
+      "CV_ROC_AUC": 0.817,
+      "CV_ROC_SD": 0.0253,
+      "CV_Recall": 0.5376,
+      "CV_F1": 0.2248
+    },
+    {
+      "fitur": "Top-8",
+      "strategi": "Cost-Sensitive",
+      "model": "LightGBM",
+      "CV_PR_AUC": 0.1748,
+      "CV_PR_SD": 0.0103,
+      "CV_ROC_AUC": 0.8138,
+      "CV_ROC_SD": 0.0311,
+      "CV_Recall": 0.5628,
+      "CV_F1": 0.213
+    },
+    {
+      "fitur": "All-10",
+      "strategi": "Cost-Sensitive",
+      "model": "Random Forest",
+      "CV_PR_AUC": 0.1657,
+      "CV_PR_SD": 0.0188,
+      "CV_ROC_AUC": 0.8246,
+      "CV_ROC_SD": 0.0227,
+      "CV_Recall": 0.7487,
+      "CV_F1": 0.2342
+    },
+    {
+      "fitur": "Top-8",
+      "strategi": "SMOTE",
+      "model": "Random Forest",
+      "CV_PR_AUC": 0.1577,
+      "CV_PR_SD": 0.0271,
+      "CV_ROC_AUC": 0.8092,
+      "CV_ROC_SD": 0.0268,
+      "CV_Recall": 0.5477,
+      "CV_F1": 0.2037
+    },
+    {
+      "fitur": "Top-8",
+      "strategi": "SMOTE",
+      "model": "XGBoost",
+      "CV_PR_AUC": 0.1551,
+      "CV_PR_SD": 0.0252,
+      "CV_ROC_AUC": 0.7945,
+      "CV_ROC_SD": 0.0295,
+      "CV_Recall": 0.4019,
+      "CV_F1": 0.2136
+    },
+    {
+      "fitur": "All-10",
+      "strategi": "SMOTE",
+      "model": "XGBoost",
+      "CV_PR_AUC": 0.1492,
+      "CV_PR_SD": 0.0169,
+      "CV_ROC_AUC": 0.7951,
+      "CV_ROC_SD": 0.0296,
+      "CV_Recall": 0.211,
+      "CV_F1": 0.1783
+    },
+    {
+      "fitur": "Top-8",
+      "strategi": "SMOTE",
+      "model": "LightGBM",
+      "CV_PR_AUC": 0.1492,
+      "CV_PR_SD": 0.0187,
+      "CV_ROC_AUC": 0.7915,
+      "CV_ROC_SD": 0.0298,
+      "CV_Recall": 0.3767,
+      "CV_F1": 0.2043
+    },
+    {
+      "fitur": "All-10",
+      "strategi": "SMOTE",
+      "model": "LightGBM",
+      "CV_PR_AUC": 0.1448,
+      "CV_PR_SD": 0.0156,
+      "CV_ROC_AUC": 0.7926,
+      "CV_ROC_SD": 0.0312,
+      "CV_Recall": 0.2159,
+      "CV_F1": 0.1834
+    },
+    {
+      "fitur": "All-10",
+      "strategi": "SMOTE",
+      "model": "Random Forest",
+      "CV_PR_AUC": 0.1389,
+      "CV_PR_SD": 0.0114,
+      "CV_ROC_AUC": 0.7972,
+      "CV_ROC_SD": 0.0254,
+      "CV_Recall": 0.4924,
+      "CV_F1": 0.1988
+    }
+  ],
+  "tuned_cv": [
+    {
+      "model": "XGBoost",
+      "fitur": "Top-8",
+      "strategi": "Cost-Sensitive",
+      "CV_PR_AUC": 0.2083,
+      "CV_PR_SD": 0.0365,
+      "CV_ROC_AUC": 0.8288,
+      "CV_ROC_SD": 0.0251,
+      "OOF_th_F1": 0.515,
+      "OOF_th_F2": 0.195
+    },
+    {
+      "model": "LightGBM",
+      "fitur": "All-10",
+      "strategi": "Cost-Sensitive",
+      "CV_PR_AUC": 0.1998,
+      "CV_PR_SD": 0.0235,
+      "CV_ROC_AUC": 0.8288,
+      "CV_ROC_SD": 0.0273,
+      "OOF_th_F1": 0.705,
+      "OOF_th_F2": 0.545
+    },
+    {
+      "model": "Random Forest",
+      "fitur": "Top-8",
+      "strategi": "Cost-Sensitive",
+      "CV_PR_AUC": 0.1957,
+      "CV_PR_SD": 0.0126,
+      "CV_ROC_AUC": 0.8314,
+      "CV_ROC_SD": 0.0216,
+      "OOF_th_F1": 0.67,
+      "OOF_th_F2": 0.445
+    },
+    {
+      "model": "Logistic Regression",
+      "fitur": "All-10",
+      "strategi": "Cost-Sensitive",
+      "CV_PR_AUC": 0.1936,
+      "CV_PR_SD": 0.0463,
+      "CV_ROC_AUC": 0.8395,
+      "CV_ROC_SD": 0.0191,
+      "OOF_th_F1": 0.775,
+      "OOF_th_F2": 0.5
+    }
+  ],
+  "test_eval": [
+    {
+      "Model": "Random Forest",
+      "Fitur": "Top-8",
+      "Strategi": "Cost-Sensitive",
+      "ROC_AUC": 0.8354,
+      "PR_AUC": 0.2584,
+      "Brier": 0.1367,
+      "Th_F2": 0.445,
+      "Recall_Stroke": 0.76,
+      "Precision_Stroke": 0.1262,
+      "F1_Stroke": 0.2165,
+      "F2_Stroke": 0.3792,
+      "Balanced_Acc": 0.7447,
+      "Acc_Default05": 0.7593,
+      "Recall_Default05": 0.76
+    },
+    {
+      "Model": "Logistic Regression",
+      "Fitur": "All-10",
+      "Strategi": "Cost-Sensitive",
+      "ROC_AUC": 0.8401,
+      "PR_AUC": 0.2573,
+      "Brier": 0.1727,
+      "Th_F2": 0.5,
+      "Recall_Stroke": 0.8,
+      "Precision_Stroke": 0.1342,
+      "F1_Stroke": 0.2299,
+      "F2_Stroke": 0.4016,
+      "Balanced_Acc": 0.7673,
+      "Acc_Default05": 0.7378,
+      "Recall_Default05": 0.8
+    },
+    {
+      "Model": "LightGBM",
+      "Fitur": "All-10",
+      "Strategi": "Cost-Sensitive",
+      "ROC_AUC": 0.8416,
+      "PR_AUC": 0.2549,
+      "Brier": 0.1653,
+      "Th_F2": 0.545,
+      "Recall_Stroke": 0.82,
+      "Precision_Stroke": 0.1385,
+      "F1_Stroke": 0.237,
+      "F2_Stroke": 0.4133,
+      "Balanced_Acc": 0.7788,
+      "Acc_Default05": 0.7074,
+      "Recall_Default05": 0.82
+    },
+    {
+      "Model": "XGBoost",
+      "Fitur": "Top-8",
+      "Strategi": "Cost-Sensitive",
+      "ROC_AUC": 0.8291,
+      "PR_AUC": 0.2126,
+      "Brier": 0.0757,
+      "Th_F2": 0.195,
+      "Recall_Stroke": 0.82,
+      "Precision_Stroke": 0.1105,
+      "F1_Stroke": 0.1948,
+      "F2_Stroke": 0.359,
+      "Balanced_Acc": 0.7402,
+      "Acc_Default05": 0.9002,
+      "Recall_Default05": 0.42
+    }
+  ],
+  "best_model": {
+    "best_model_name": "XGBoost",
+    "features": [
+      "age",
+      "hypertension",
+      "bmi",
+      "ever_married",
+      "avg_glucose_level",
+      "work_type",
+      "heart_disease",
+      "smoking_status"
+    ],
+    "feature_label": "Top-8",
+    "imbalance_strategy": "Cost-Sensitive",
+    "best_params": {
+      "scale_pos_weight": 7.8371249316069225,
+      "n_estimators": 100,
+      "max_depth": 5,
+      "learning_rate": 0.03293513898890987,
+      "subsample": 0.6488152939379115,
+      "colsample_bytree": 0.798070764044508,
+      "min_child_weight": 1,
+      "reg_alpha": 1.8744302901656154,
+      "reg_lambda": 0.0016443693426189251
+    },
+    "threshold_f1": 0.515,
+    "threshold_f2": 0.195,
+    "cv_pr_auc": 0.2083,
+    "cv_roc_auc": 0.8288,
+    "test_metrics": [
+      {
+        "Model": "Random Forest",
+        "Fitur": "Top-8",
+        "Strategi": "Cost-Sensitive",
+        "ROC_AUC": 0.8354218106995885,
+        "PR_AUC": 0.2584431424951962,
+        "Brier": 0.13668802385331924,
+        "Th_F2": 0.445,
+        "Recall_Stroke": 0.76,
+        "Precision_Stroke": 0.12624584717607973,
+        "F1_Stroke": 0.21652421652421652,
+        "F2_Stroke": 0.37924151696606784,
+        "Balanced_Acc": 0.7447119341563786,
+        "Acc_Default05": 0.7592954990215264,
+        "Recall_Default05": 0.76
+      },
+      {
+        "Model": "Logistic Regression",
+        "Fitur": "All-10",
+        "Strategi": "Cost-Sensitive",
+        "ROC_AUC": 0.8401028806584362,
+        "PR_AUC": 0.2573061535018647,
+        "Brier": 0.17265074441049064,
+        "Th_F2": 0.5,
+        "Recall_Stroke": 0.8,
+        "Precision_Stroke": 0.1342281879194631,
+        "F1_Stroke": 0.22988505747126436,
+        "F2_Stroke": 0.40160642570281124,
+        "Balanced_Acc": 0.7672839506172839,
+        "Acc_Default05": 0.7377690802348337,
+        "Recall_Default05": 0.8
+      },
+      {
+        "Model": "LightGBM",
+        "Fitur": "All-10",
+        "Strategi": "Cost-Sensitive",
+        "ROC_AUC": 0.8416460905349794,
+        "PR_AUC": 0.25485160185084854,
+        "Brier": 0.16528835317204638,
+        "Th_F2": 0.545,
+        "Recall_Stroke": 0.82,
+        "Precision_Stroke": 0.13851351351351351,
+        "F1_Stroke": 0.23699421965317918,
+        "F2_Stroke": 0.41330645161290325,
+        "Balanced_Acc": 0.778827160493827,
+        "Acc_Default05": 0.7074363992172211,
+        "Recall_Default05": 0.82
+      },
+      {
+        "Model": "XGBoost",
+        "Fitur": "Top-8",
+        "Strategi": "Cost-Sensitive",
+        "ROC_AUC": 0.8291152263374486,
+        "PR_AUC": 0.21257864519582048,
+        "Brier": 0.07573696970939636,
+        "Th_F2": 0.195,
+        "Recall_Stroke": 0.82,
+        "Precision_Stroke": 0.1105121293800539,
+        "F1_Stroke": 0.19477434679334918,
+        "F2_Stroke": 0.35901926444833626,
+        "Balanced_Acc": 0.740246913580247,
+        "Acc_Default05": 0.9001956947162426,
+        "Recall_Default05": 0.42
+      }
+    ],
+    "top_shap_features": [
+      {
+        "fitur_encoded": "age",
+        "mean_abs_shap": 1.452319622039795
+      },
+      {
+        "fitur_encoded": "avg_glucose_level",
+        "mean_abs_shap": 0.25661808252334595
+      },
+      {
+        "fitur_encoded": "bmi",
+        "mean_abs_shap": 0.23845362663269043
+      },
+      {
+        "fitur_encoded": "hypertension",
+        "mean_abs_shap": 0.10599534958600998
+      },
+      {
+        "fitur_encoded": "smoking_status_never smoked",
+        "mean_abs_shap": 0.04576157033443451
+      },
+      {
+        "fitur_encoded": "ever_married_Yes",
+        "mean_abs_shap": 0.03730924054980278
+      },
+      {
+        "fitur_encoded": "work_type_Self-employed",
+        "mean_abs_shap": 0.02777119167149067
+      },
+      {
+        "fitur_encoded": "smoking_status_formerly smoked",
+        "mean_abs_shap": 0.027716780081391335
+      },
+      {
+        "fitur_encoded": "work_type_Private",
+        "mean_abs_shap": 0.026235923171043396
+      },
+      {
+        "fitur_encoded": "smoking_status_smokes",
+        "mean_abs_shap": 0.022446446120738983
+      }
+    ]
+  }
+}

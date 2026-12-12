@@ -1,0 +1,14 @@
+# Virtual environment & cache
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Local presentation deliverables & intermediate drafts (not needed for Streamlit deploy)
+deliverables/
+output_consulting_charts/
+output_ppt_charts/
+FP_DMV_Kelompok_5_ITS2026.pptx
+Rangkuman_Lengkap_FP_DMV_Kelompok_5.docx
+Rangkuman_Lengkap_FP_DMV_Kelompok_5.md
+~$*
