@@ -41,7 +41,7 @@
       "RMSE": 8.7044
     }
   ],
-  "best_imputation": "Regression",
+  "best_imputation": "MICE",
   "bmi_gt_60_count": 13,
   "chi_square": [
     {

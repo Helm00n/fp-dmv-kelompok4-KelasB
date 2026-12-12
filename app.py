@@ -769,7 +769,11 @@ with tab_eda:
             st.image(p6, caption="Perbandingan 5 Metode Imputasi BMI (Artificial Masking 10%)", use_container_width=True)
 
         st.markdown("**Ringkasan Error 5 Metode Imputasi BMI (Masking 10%)**")
-        st.dataframe(pd.DataFrame(summary["imputation_eval"]), use_container_width=True, hide_index=True)
+        imp_df = pd.DataFrame(summary["imputation_eval"]).rename(columns={"metode": "Metode"})
+        for _col in ["MAE", "RMSE"]:
+            if _col in imp_df.columns:
+                imp_df[_col] = imp_df[_col].map(lambda v: f"{float(v):.4f}".replace(".", ","))
+        st.dataframe(imp_df, use_container_width=True, hide_index=True)
 
     with eda_sub3:
         st.caption("50 baris pertama dari dataset bersih `stroke_clean.xlsx` (imputasi BMI konsisten menggunakan MICE / IterativeImputer).")
@@ -806,6 +810,9 @@ with tab_model:
             "Recall_Stroke": "Recall", "Precision_Stroke": "Precision",
             "F1_Stroke": "F1", "F2_Stroke": "F2", "Balanced_Acc": "Bal. Acc",
         })
+        for _col in ["PR-AUC", "ROC-AUC", "Batas F2", "Recall", "Precision", "F1", "F2", "Bal. Acc"]:
+            if _col in disp_df.columns:
+                disp_df[_col] = disp_df[_col].map(lambda v: f"{float(v):.4f}".replace(".", ","))
         st.dataframe(disp_df, use_container_width=True, hide_index=True)
 
         p_roc = os.path.join(MOD_DIR, "02_roc_pr_curves.png")
