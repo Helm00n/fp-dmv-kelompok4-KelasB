@@ -11,7 +11,7 @@ import xgboost as xgb
 # KONFIGURASI HALAMAN
 # ==============================================================================
 st.set_page_config(
-    page_title="Simulasi Risiko Stroke — FP DMV Kelompok 5 ITS",
+    page_title="Simulasi Risiko Stroke — FP DMV Kelompok 4 ITS",
     layout="wide",
     initial_sidebar_state="collapsed",
 )
@@ -472,7 +472,7 @@ st.markdown(
             </div>
             <div>
                 <h1>Simulasi Prediksi Risiko Stroke</h1>
-                <p>Final Project Data Mining &amp; Visualisasi — Kelompok 5 &nbsp;|&nbsp; Model Final (CV PR-AUC): <strong>{meta['best_model_name']}</strong> ({meta['feature_label']}, {meta['imbalance_strategy']})</p>
+                <p>Final Project Data Mining &amp; Visualisasi — Kelompok 4 &nbsp;|&nbsp; Model Final (CV PR-AUC): <strong>{meta['best_model_name']}</strong> ({meta['feature_label']}, {meta['imbalance_strategy']})</p>
             </div>
         </div>
         <div class="its-badge">Prototipe Akademik • Non-Klinis</div>
